@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | P4 Park</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2>🅿️ P4 Park</h2>
+            <nav style="margin-top: 2rem;">
+                <div class="menu-item active" onclick="switchTab('parking')">🚙 Find Parking</div>
+                <div class="menu-item" onclick="switchTab('ev')">⚡ EV Stations</div>
+                <div class="menu-item" onclick="switchTab('nearby')">🗺️ Nearby Lots</div>
+                <div class="menu-item" onclick="switchTab('scan')">📷 Plate Scanner</div>
+                <div class="menu-item" onclick="switchTab('bookings')">🎟 My Bookings</div>
+            </nav>
+            <div style="margin-top: auto; padding: 1rem; border-top: 1px solid var(--border);">
+                <small>Logged in as</small><br>
+                <strong id="user-name">User</strong>
+                <button class="btn btn-outline" style="width: 100%; margin-top: 1rem; font-size: 0.8rem;"
+                    onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1 id="page-title">Parking Availability</h1>
+                <div style="position: relative;">
+                    <div class="btn btn-primary" onclick="toggleNotif()"
+                        style="border-radius: 50%; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                        🔔 <span id="notif-badge"
+                            style="position: absolute; top: -5px; right: -5px; background: red; color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 50%; display: none;">0</span>
+                    </div>
+                    <!-- Dropdown -->
+                    <div id="notif-panel" class="hidden"
+                        style="position: absolute; right: 0; top: 50px; width: 300px; background: white; border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 0.5rem; z-index: 100; max-height: 400px; overflow-y: auto;">
+                        <div style="padding: 1rem; border-bottom: 1px solid var(--border); font-weight: bold;">
+                            Notifications</div>
+                        <div id="notif-list">
+                            <div style="padding: 1rem; color: var(--text-muted); text-align: center;">No new
+                                notifications</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. Parking View -->
+            <div id="view-parking" class="view-section">
+                <!-- Search Bar -->
+                <div class="search-bar-container">
+                    <span style="font-size: 1.2rem;">🔍</span>
+                    <input type="text" id="location-global-search" placeholder="Search location"
+                        oninput="filterLocations()" onchange="handleSearchChange(event)" list="location-suggestions">
+                    <datalist id="location-suggestions"></datalist>
+                    <span style="font-size: 1.2rem;">📍</span>
+                </div>
+
+                <!-- Location Cards Scroll -->
+                <div class="location-scroll-container" id="location-scroll">
+                    <!-- Cards injected by JS -->
+                </div>
+
+                <!-- Date/Time Filter -->
+                <div class="filter-bar">
+                    <button class="filter-btn active">Today</button>
+                    <button class="filter-btn">Tomorrow</button>
+                    <button class="filter-btn">This Week</button>
+                    <div class="time-range-display">
+                        <span id="display-start-time">10:30 AM</span> — <span id="display-end-time">12:30 PM</span>
+                    </div>
+                    <button class="filter-btn btn-outline"
+                        onclick="document.getElementById('time-modal').classList.remove('hidden')">🕒 Change</button>
+                </div>
+
+                <!-- Hidden Time Modal -->
+                <div id="time-modal" class="modal hidden">
+                    <div class="modal-content">
+                        <h3>Select Time</h3>
+                        <div class="input-group">
+                            <label>Start</label>
+                            <input type="time" id="start-time" value="10:30">
+                        </div>
+                        <div class="input-group">
+                            <label>End</label>
+                            <input type="time" id="end-time" value="12:30">
+                        </div>
+                        <button class="btn btn-primary"
+                            onclick="updateTimeDisplay(); document.getElementById('time-modal').classList.add('hidden')">Apply</button>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div style="display: flex; gap: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                    <span style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 12px; height: 12px; background: var(--status-avail); border-radius: 50%;">
+                        </div> Available
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 12px; height: 12px; background: var(--status-reserved); border-radius: 50%;">
+                        </div> Reserved
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 12px; height: 12px; background: var(--status-occupied); border-radius: 50%;">
+                        </div> Occupied
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 12px; height: 12px; background: var(--status-ev); border-radius: 50%;"></div>
+                        EV Only
+                    </span>
+                </div>
+
+                <div id="parking-grid" class="parking-grid">
+                    <!-- Slots Injected Here -->
+                </div>
+            </div>
+
+            <!-- 2. EV Stations View -->
+            <div id="view-ev" class="view-section hidden">
+                <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                    <input type="text" id="ev-city-search" placeholder="Enter City (e.g. London)"
+                        style="padding: 0.8rem; border: 1px solid var(--border); border-radius: 0.5rem; flex: 1;">
+                    <button class="btn btn-primary" onclick="searchCity()">Search City</button>
+                    <button class="btn btn-outline" onclick="findNearMe()">📍 Near Me</button>
+                </div>
+
+                <div id="ev-map"
+                    style="height: 400px; width: 100%; border-radius: 0.8rem; border: 2px solid var(--border); margin-bottom: 2rem; z-index: 1;">
+                </div>
+
+                <h3>Nearby Stations List</h3>
+                <div class="card-grid" id="ev-list"></div>
+            </div>
+
+            <!-- 2.5 Nearby View -->
+            <div id="view-nearby" class="view-section hidden">
+                <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                    <input type="text" id="nearby-city-search" placeholder="Enter City (e.g. New York)"
+                        style="padding: 0.8rem; border: 1px solid var(--border); border-radius: 0.5rem; flex: 1;">
+                    <button class="btn btn-primary" onclick="searchNearbyCity()">Search City</button>
+                    <button class="btn btn-outline" onclick="findNearbyMe()">📍 Near Me</button>
+                </div>
+
+                <div id="nearby-map"
+                    style="height: 400px; width: 100%; border-radius: 0.8rem; border: 2px solid var(--border); margin-bottom: 2rem; z-index: 1;">
+                </div>
+
+                <h3>Founded Parking Lots</h3>
+                <div class="card-grid" id="nearby-list"></div>
+            </div>
+
+            <!-- 3. Scanner View -->
+            <div id="view-scan" class="view-section hidden">
+                <div class="scanner-ui">
+                    <h3>Vehicle Identification System</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 2rem;">Enter vehicle license plate to fetch owner
+                        details.</p>
+
+                    <div style="max-width: 400px; margin: 0 auto;">
+                        <input type="text" id="plate-input" placeholder="e.g. KA01AB1234"
+                            style="font-size: 1.5rem; text-align: center; letter-spacing: 2px; text-transform: uppercase; padding: 1rem; width: 100%; margin-bottom: 1rem; border: 2px solid var(--border); border-radius: 0.5rem;">
+                        <button class="btn btn-primary" onclick="scanPlate()" style="width: 100%;">🔍 Search
+                            Database</button>
+                    </div>
+
+                    <div id="scan-result" class="scan-result" style="display: none;">
+                        <h4 style="color: var(--primary);">Vehicle Found!</h4>
+                        <!-- Single Result View -->
+                        <div id="scan-single-result">
+                            <div style="margin: 1rem 0; text-align: left;">
+                                <p><strong>Plate:</strong> <span id="res-plate" style="font-weight:bold;"></span></p>
+                                <p><strong>Owner:</strong> <span id="res-owner"></span></p>
+                                <p><strong>Vehicle:</strong> <span id="res-model"></span></p>
+                                <p><strong>Phone:</strong> <span id="res-phone"></span></p>
+                            </div>
+                            <a id="res-call-btn" href="#" class="btn btn-primary" style="width: 100%;">📞 Call Owner</a>
+                        </div>
+
+                        <!-- Multiple Results List -->
+                        <div id="scan-multi-result" class="card-grid" style="margin-top: 1rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Bookings View -->
+            <div id="view-bookings" class="view-section hidden">
+                <div class="card">
+                    <h3>Current Session</h3>
+                    <p>No active parking sessions.</p>
+                </div>
+            </div>
+
+        </main>
+        <!-- Booking Footer -->
+        <div id="booking-footer" class="booking-footer hidden">
+            <div class="booking-info">
+                <span>Selected Slot: <strong id="selected-slot-display">--</strong></span>
+                <span>Total Price: <strong id="price-display">₹0</strong></span>
+            </div>
+            <button class="btn btn-primary" onclick="proceedToPayment()">Proceed to Pay</button>
+        </div>
+    </div>
+
+    <!-- Booking Logic is simpler now, handled via prompts in this demo -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>

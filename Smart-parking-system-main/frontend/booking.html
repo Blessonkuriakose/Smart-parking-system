@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configure Booking | SmartPark</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: #F3F4F6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .booking-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .slot-badge {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .time-selector {
+            margin: 2rem 0;
+        }
+
+        .range-slider {
+            width: 100%;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="booking-card">
+        <div class="slot-badge" id="slot-display">Slot #--</div>
+        <h2>Customize Your Timeline</h2>
+        <p style="color: var(--text-muted);">Select how long you need the parking spot.</p>
+
+        <div class="time-selector">
+            <label style="display: flex; justify-content: space-between; font-weight: 600;">
+                <span>Duration</span>
+                <span style="color: var(--primary);"><span id="hrs-val">2</span> Hours</span>
+            </label>
+            <input type="range" class="range-slider" min="1" max="12" value="2" id="duration-slider"
+                oninput="updateCost()">
+        </div>
+
+        <div style="background: #F9FAFB; padding: 1rem; border-radius: 0.5rem; margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Rate</span>
+                <span>₹20 / hr</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.2rem;">
+                <span>Total Amount</span>
+                <span>₹<span id="total-val">40</span></span>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%; padding: 1rem;" onclick="proceedToPay()">
+            Next: Payment ➔
+        </button>
+        <button class="btn btn-outline" style="width: 100%; padding: 1rem; margin-top: 0.5rem;"
+            onclick="window.history.back()">Cancel</button>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const slotId = params.get('slot');
+        document.getElementById('slot-display').innerText = `Slot #${slotId}`;
+
+        function updateCost() {
+            const hrs = document.getElementById('duration-slider').value;
+            document.getElementById('hrs-val').innerText = hrs;
+            document.getElementById('total-val').innerText = hrs * 20;
+        }
+
+        function proceedToPay() {
+            const hrs = document.getElementById('duration-slider').value;
+            const amt = hrs * 20;
+            // Redirect to Payment Gateway with details
+            window.location.href = `payment-gateway.html?slot=${slotId}&hours=${hrs}&amount=${amt}`;
+        }
+    </script>
+</body>
+
+</html>
